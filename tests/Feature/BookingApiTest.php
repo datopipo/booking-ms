@@ -32,9 +32,8 @@ class BookingApiTest extends TestCase
 
     public function test_overlapping_booking_for_same_room_is_rejected(): void
     {
-        Booking::create([
+        Booking::factory()->create([
             'room_id' => 1,
-            'uid' => 'employee-1',
             'start_time' => '2026-05-01 09:00:00',
             'end_time' => '2026-05-01 10:00:00',
         ]);
@@ -55,9 +54,8 @@ class BookingApiTest extends TestCase
 
     public function test_adjacent_booking_for_same_room_is_allowed(): void
     {
-        Booking::create([
+        Booking::factory()->create([
             'room_id' => 1,
-            'uid' => 'employee-1',
             'start_time' => '2026-05-01 09:00:00',
             'end_time' => '2026-05-01 10:00:00',
         ]);
@@ -67,6 +65,26 @@ class BookingApiTest extends TestCase
             'uid' => 'employee-2',
             'start_time' => '2026-05-01 10:00:00',
             'end_time' => '2026-05-01 11:00:00',
+        ]);
+
+        $response->assertCreated();
+
+        $this->assertDatabaseCount('bookings', 2);
+    }
+
+    public function test_overlapping_booking_for_different_rooms_is_allowed(): void
+    {
+        Booking::factory()->create([
+            'room_id' => 1,
+            'start_time' => '2026-05-01 09:00:00',
+            'end_time' => '2026-05-01 10:00:00',
+        ]);
+
+        $response = $this->postJson('/api/bookings', [
+            'room_id' => 2,
+            'uid' => 'employee-2',
+            'start_time' => '2026-05-01 09:00:00',
+            'end_time' => '2026-05-01 10:00:00',
         ]);
 
         $response->assertCreated();
@@ -88,32 +106,29 @@ class BookingApiTest extends TestCase
             ->assertJsonValidationErrors(['end_time']);
     }
 
-    public function test_bookings_can_be_listed_by_user_or_room(): void
+    public function test_required_fields_are_validated(): void
     {
-        Booking::create([
-            'room_id' => 1,
-            'uid' => 'employee-1',
-            'start_time' => '2026-05-01 09:00:00',
-            'end_time' => '2026-05-01 10:00:00',
-        ]);
+        $this->postJson('/api/bookings', [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['room_id', 'uid', 'start_time', 'end_time']);
+    }
 
-        Booking::create([
-            'room_id' => 2,
-            'uid' => 'employee-1',
-            'start_time' => '2026-05-01 11:00:00',
-            'end_time' => '2026-05-01 12:00:00',
-        ]);
-
-        Booking::create([
-            'room_id' => 1,
-            'uid' => 'employee-2',
-            'start_time' => '2026-05-01 13:00:00',
-            'end_time' => '2026-05-01 14:00:00',
-        ]);
+    public function test_bookings_can_be_listed_by_user(): void
+    {
+        Booking::factory()->create(['uid' => 'employee-1', 'room_id' => 1]);
+        Booking::factory()->create(['uid' => 'employee-1', 'room_id' => 2]);
+        Booking::factory()->create(['uid' => 'employee-2', 'room_id' => 1]);
 
         $this->getJson('/api/bookings?uid=employee-1')
             ->assertOk()
             ->assertJsonCount(2, 'data');
+    }
+
+    public function test_bookings_can_be_listed_by_room(): void
+    {
+        Booking::factory()->create(['room_id' => 1]);
+        Booking::factory()->create(['room_id' => 1]);
+        Booking::factory()->create(['room_id' => 2]);
 
         $this->getJson('/api/bookings?room_id=1')
             ->assertOk()
