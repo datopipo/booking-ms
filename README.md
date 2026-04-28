@@ -1,58 +1,133 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Meeting Room Booking API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A small Laravel JSON API for booking company meeting rooms. It uses SQLite by default and intentionally avoids authentication, queues, roles, or extra infrastructure.
 
-## About Laravel
+## Requirements
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3+
+- Composer
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Local Setup
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Install dependencies:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Create the environment file and application key:
 
-## Contributing
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Create the SQLite database file if it does not already exist:
 
-## Code of Conduct
+```bash
+touch database/database.sqlite
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Run migrations:
 
-## Security Vulnerabilities
+```bash
+php artisan migrate
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Start the local server:
 
-## License
+```bash
+php artisan serve
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The API will be available at `http://127.0.0.1:8000/api`.
+
+## API Endpoints
+
+### Create a Booking
+
+`POST /api/bookings`
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/bookings \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "room_id": 1,
+    "uid": "employee-123",
+    "start_time": "2026-05-01 09:00:00",
+    "end_time": "2026-05-01 10:00:00"
+  }'
+```
+
+Successful response:
+
+```json
+{
+  "data": {
+    "id": 1,
+    "room_id": 1,
+    "uid": "employee-123",
+    "start_time": "2026-05-01T09:00:00.000000Z",
+    "end_time": "2026-05-01T10:00:00.000000Z",
+    "created_at": "2026-04-28T10:00:00.000000Z",
+    "updated_at": "2026-04-28T10:00:00.000000Z"
+  }
+}
+```
+
+Validation errors return `422`:
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "end_time": ["The end time field must be a date after start time."]
+  }
+}
+```
+
+Overlapping room bookings return `409`:
+
+```json
+{
+  "message": "The room is already booked for the requested time interval."
+}
+```
+
+### List Bookings by User
+
+`GET /api/bookings?uid={uid}`
+
+```bash
+curl "http://127.0.0.1:8000/api/bookings?uid=employee-123" \
+  -H "Accept: application/json"
+```
+
+### List Bookings by Room
+
+`GET /api/bookings?room_id={room_id}`
+
+```bash
+curl "http://127.0.0.1:8000/api/bookings?room_id=1" \
+  -H "Accept: application/json"
+```
+
+At least one of `uid` or `room_id` is required when listing bookings.
+
+## Booking Rules
+
+- `room_id` is required and must be a positive integer.
+- `uid` is required and identifies the employee making the booking.
+- `start_time` and `end_time` are required valid dates.
+- `start_time` must be earlier than `end_time`.
+- A room cannot have overlapping bookings.
+- Adjacent bookings are allowed, for example `09:00-10:00` and `10:00-11:00`.
+
+## Tests
+
+Run the test suite:
+
+```bash
+php artisan test
+```
