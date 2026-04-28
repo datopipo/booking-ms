@@ -15,8 +15,8 @@ Repository: https://github.com/datopipo/booking-ms
 ## Quickstart
 
 ```bash
-git clone <this-repo-url> nexmo-test-task
-cd nexmo-test-task
+git clone https://github.com/datopipo/booking-ms.git
+cd booking-ms
 composer install
 cp .env.example .env
 php artisan key:generate
