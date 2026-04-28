@@ -25,11 +25,13 @@ php artisan migrate
 php artisan serve
 ```
 
-API будет доступен по адресу:
+API endpoints будут доступны с префиксом:
 
 ```text
 http://127.0.0.1:8000/api
 ```
+
+Например: `http://127.0.0.1:8000/api/bookings`.
 
 ## Endpoints
 
@@ -151,7 +153,7 @@ php artisan migrate
 php artisan serve
 ```
 
-The API will be available at `http://127.0.0.1:8000/api`.
+API endpoints are available under the `http://127.0.0.1:8000/api` prefix, for example `http://127.0.0.1:8000/api/bookings`.
 
 > Note: `composer create-project` and `composer install` automatically run `key:generate` and create the SQLite file via post-install scripts, so on a fresh clone you usually only need `composer install` and `php artisan migrate`. The full sequence above is shown for clarity.
 
