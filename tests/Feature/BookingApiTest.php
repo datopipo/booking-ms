@@ -10,6 +10,19 @@ class BookingApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_booking_factory_creates_valid_booking(): void
+    {
+        $booking = Booking::factory()->create();
+
+        $this->assertDatabaseHas('bookings', [
+            'id' => $booking->id,
+            'room_id' => $booking->room_id,
+            'uid' => $booking->uid,
+        ]);
+
+        $this->assertTrue($booking->start_time->lessThan($booking->end_time));
+    }
+
     public function test_booking_can_be_created(): void
     {
         $response = $this->postJson('/api/bookings', [
