@@ -14,12 +14,4 @@ class BookingService
             ->where('end_time', '>', $startTime)
             ->exists();
     }
-
-    /**
-     * @param  array{room_id: int, uid: string, start_time: string, end_time: string}  $data
-     */
-    public function create(array $data): Booking
-    {
-        return Booking::create($data);
-    }
 }
